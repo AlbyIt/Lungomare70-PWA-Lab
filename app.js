@@ -9,6 +9,7 @@
   const key = 'l70-pwa-lab:install-choice:v1';
   const base = new URL('./', location.href);
   let promptEvent = null, registration = null;
+  const preparationTimeout = setTimeout(() => { $('offline-status').textContent = 'Preparazione offline non ancora confermata. Mantieni la connessione e riapri la prova in Safari o Chrome.'; }, 25000);
   const standalone = () => media.matches || navigator.standalone === true;
   const readChoice = () => {try{return localStorage.getItem(key);}catch{return null;}};
   const remember = state => {try{localStorage.setItem(key,state);}catch{}};
@@ -57,7 +58,7 @@
     if (!worker) return;
     const channel=new MessageChannel();
     const timeout=setTimeout(()=>{$('offline-status').textContent='Verifica offline non riuscita. Riapri con connessione.';},8000);
-    channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();$('offline-status').textContent=event.data.ready?'Pronta per la prova in modalità aereo.':'Preparazione offline incompleta: riapri con connessione.';};
+    channel.port1.onmessage=event=>{clearTimeout(timeout);clearTimeout(preparationTimeout);channel.port1.close();$('offline-status').textContent=event.data.ready?'Pronta per la prova in modalità aereo.':'Preparazione offline incompleta: riapri con connessione.';};
     worker.postMessage({type:'VERIFY'},[channel.port2]);
   }
   async function start() {
@@ -67,7 +68,7 @@
       navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wasControlled)location.reload();else{wasControlled=true;verifyOffline();}});
       registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
       const waiting=()=>{$('update-area').hidden=!registration.waiting;};
-      registration.addEventListener('updatefound',()=>{registration.installing?.addEventListener('statechange',waiting);});
+      registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{waiting();if(worker.state==='redundant'){clearTimeout(preparationTimeout);$('offline-status').textContent='Salvataggio offline non riuscito: controlla la connessione e riapri la prova.';}});});
       waiting();await navigator.serviceWorker.ready;verifyOffline();
     } catch {$('offline-status').textContent='Uso offline non disponibile qui. Apri il link in Safari o Chrome e riprova.';}
   }
