@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Prova Lungomare 70",
+  "short_name": "Prova L70",
+  "description": "Prototipo indipendente della guida Lungomare 70",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdfa",
+  "theme_color": "#154653",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "prefer_related_applications": false
+}
