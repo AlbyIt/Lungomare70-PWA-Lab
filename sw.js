@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const BASE=new URL('./',self.location.href);
 // Storage is shared across this GitHub Pages origin: touch ONLY this prototype's caches.
 const PREFIX='l70-pwa-lab:'+BASE.pathname+':';

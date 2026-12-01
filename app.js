@@ -6,52 +6,70 @@
   const android = /Android/i.test(ua);
   const embedded = /FBAN|FBAV|Instagram|WhatsApp|Booking|; wv\)/i.test(ua);
   const media = matchMedia('(display-mode: standalone)');
-  const key = 'l70-pwa-lab:install-choice:v1';
   const base = new URL('./', location.href);
-  let promptEvent = null, registration = null;
+  let promptEvent = null, registration = null, confirmed = false, busy = false, checkId = 0, status = '';
   const preparationTimeout = setTimeout(() => { $('offline-status').textContent = 'Preparazione offline non ancora confermata. Mantieni la connessione e riapri la prova in Safari o Chrome.'; }, 25000);
   const standalone = () => media.matches || navigator.standalone === true;
-  const readChoice = () => {try{return localStorage.getItem(key);}catch{return null;}};
-  const remember = state => {try{localStorage.setItem(key,state);}catch{}};
   function render() {
-    const installed = standalone();
-    $('install-area').hidden = installed || !!readChoice();
-    $('reopen').hidden = installed || !readChoice();
-    $('mode').textContent = installed ? 'Aperta dalla sua icona · modalità app' : 'Aperta nel browser';
-    $('install-note').textContent = ios ? 'Su iPhone ti guidiamo con pochi passaggi.' : promptEvent ? 'Conferma l’installazione nella finestra del browser.' : 'Puoi continuare a usarla anche senza installarla.';
+    $('install-area').hidden = standalone() || confirmed;
+    $('install').disabled = busy;
+    $('install').textContent = promptEvent || ios ? 'Installa l’app' : 'Apri o installa l’app';
+    $('mode').textContent = standalone() ? 'Aperta dalla sua icona · modalità app' : confirmed ? 'App installata · aprila dalla sua icona' : 'Aperta nel browser';
+    $('install-note').textContent = status || (promptEvent ? 'Conferma nella finestra del telefono.' : 'Se hai già l’icona Prova L70, usa quella.');
+  }
+  async function checkInstalled() {
+    const id = ++checkId;
+    if (standalone() || typeof navigator.getInstalledRelatedApps !== 'function') {render();return;}
+    try {
+      const apps = await navigator.getInstalledRelatedApps();
+      if (id !== checkId) return;
+      const manifest = new URL('manifest.webmanifest', base).href;
+      confirmed = !promptEvent && apps.some(app => app.platform === 'webapp' && (app.url === manifest || app.id === base.href));
+      render();
+    } catch {render();}
   }
   function showHelp() {
     $('steps').replaceChildren();
     let steps;
     if (ios) {
-      $('help-intro').textContent = embedded ? 'Per installare, apri questo stesso link in Safari dal menu del browser interno. Se manca la voce, copia il link e incollalo in Safari.' : 'In Safari aggiungi questa prova alla schermata Home.';
-      steps = ['Tocca Condividi (il quadrato con la freccia verso l’alto). Se è nascosto, cerca nel menu del browser.', 'Scegli “Aggiungi alla schermata Home” (può trovarsi sotto “Altro”).', 'Se compare “Apri come app web”, lascialo attivo, poi tocca “Aggiungi”.'];
+      $('help-intro').textContent = 'Se hai già Prova L70 sulla schermata Home, aprila da lì. Altrimenti:';
+      steps = [
+        ...(embedded || !/Safari/i.test(ua) ? ['Nel menu della pagina scegli “Apri in Safari” (oppure il simbolo della bussola).'] : []),
+        'In Safari, tocca il simbolo Condividi: nella barra in basso o nel menu ⋯, secondo la disposizione di Safari.',
+        'Scorri il menu verso il basso e tocca “Aggiungi alla schermata Home”.',
+        'Se compare “Apri come app web”, lascialo attivo. Tocca “Aggiungi” in alto a destra.'
+      ];
     } else if (android) {
-      $('help-intro').textContent = 'Se non appare la richiesta automatica, usa il menu di Chrome. Nei browser interni di WhatsApp o Booking può essere necessario aprire il link in Chrome.';
-      steps = ['Apri questo stesso link in Chrome.', 'Tocca il menu ⋮ e scegli “Installa app” o “Aggiungi a schermata Home”.', 'Conferma, poi apri “Prova L70” dalla nuova icona.'];
+      $('help-intro').textContent = 'Se hai già Prova L70 sul telefono, aprila dalla sua icona. Altrimenti:';
+      steps = [
+        'Se sei dentro WhatsApp, tocca ⋮ in alto a destra e scegli “Apri in Chrome” o “Apri nel browser”.',
+        'In Chrome tocca ⋮ in alto a destra, poi “Installa app” o “Aggiungi a schermata Home”.',
+        'Se puoi scegliere, preferisci “Installa” a “Crea scorciatoia”. Conferma.'
+      ];
     } else {
-      $('help-intro').textContent = 'Questa prova è pensata per iPhone e Android. Puoi usarla anche qui.';
-      steps = ['Su Chrome o Edge cerca “Installa” nel menu del browser.', 'Per il collaudo sui telefoni, invia lo stesso link con WhatsApp.'];
+      $('help-intro').textContent = 'Se hai già installato la prova, aprila dalla sua icona.';
+      steps = ['In Chrome o Edge cerca “Installa” nel menu del browser.'];
     }
+    $('share-symbol').hidden = !ios;
     for (const text of steps) {const li=document.createElement('li');li.textContent=text;$('steps').append(li);}
-    $('copy-status').textContent='';
     if (!$('help').open) $('help').showModal();
   }
   async function install() {
-    if (standalone()) return;
+    if (standalone() || confirmed || busy) return;
     if (!promptEvent) {showHelp();return;}
-    const event=promptEvent;promptEvent=null;
-    try {await event.prompt();const choice=await event.userChoice;remember(choice.outcome==='accepted'?'accepted':'later');render();}
-    catch {showHelp();}
+    const event=promptEvent;promptEvent=null;busy=true;status='';render();
+    try {
+      await event.prompt();
+      const choice=await event.userChoice;
+      if (choice.outcome === 'accepted' && !confirmed) status='Installazione richiesta. Controlla se compare l’icona Prova L70.';
+    } catch {if(!confirmed)showHelp();}
+    finally {busy=false;render();checkInstalled();}
   }
-  window.addEventListener('beforeinstallprompt', event => {event.preventDefault();promptEvent=event;render();});
-  window.addEventListener('appinstalled', () => {remember('installed');promptEvent=null;render();});
-  media.addEventListener('change', () => {if(standalone())remember('installed');render();});
+  window.addEventListener('beforeinstallprompt', event => {event.preventDefault();++checkId;confirmed=false;status='';promptEvent=event;render();});
+  window.addEventListener('appinstalled', () => {++checkId;confirmed=true;promptEvent=null;status='';if($('help').open)$('help').close();render();});
+  media.addEventListener('change', () => {render();checkInstalled();});
   $('install').addEventListener('click',install);
-  $('reopen').addEventListener('click',install);
-  $('later').addEventListener('click',()=>{remember('later');render();});
   $('close').addEventListener('click',()=>$('help').close());
-  $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(base.href);$('copy-status').textContent='Link copiato. Incollalo nel browser.';}catch{$('copy-status').textContent='Copia il collegamento dalla barra degli indirizzi del browser.';}});
   $('update').addEventListener('click',()=>registration?.waiting?.postMessage({type:'ACTIVATE'}));
   function verifyOffline() {
     const worker=navigator.serviceWorker.controller;
@@ -72,7 +90,7 @@
       waiting();await navigator.serviceWorker.ready;verifyOffline();
     } catch {$('offline-status').textContent='Uso offline non disponibile qui. Apri il link in Safari o Chrome e riprova.';}
   }
-  window.addEventListener('pageshow',()=>{render();if('serviceWorker' in navigator)verifyOffline();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if('serviceWorker' in navigator)verifyOffline();registration?.update().catch(()=>{});}});
-  if(standalone())remember('installed');render();start();
+  window.addEventListener('pageshow',()=>{render();checkInstalled();if('serviceWorker' in navigator)verifyOffline();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkInstalled();if('serviceWorker' in navigator)verifyOffline();registration?.update().catch(()=>{});}});
+  render();checkInstalled();start();
 })();

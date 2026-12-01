@@ -23,10 +23,8 @@
   <p>Un piccolo assaggio della vostra guida, da tenere a portata di mano. Anche senza connessione.</p>
   <section id="install-area" aria-label="Installazione">
     <button id="install" type="button">Installa l’app</button>
-    <button id="later" type="button" class="quiet">Non ora</button>
     <p id="install-note" class="small"></p>
   </section>
-  <button id="reopen" type="button" class="quiet" hidden>Come installare</button>
   <section class="card" aria-labelledby="offline-title">
     <h2 id="offline-title">Il mare è qui, anche offline.</h2>
     <p>Se stai leggendo queste righe in modalità aereo dopo aver riaperto l’app dalla sua icona, la prova offline è riuscita!</p>
@@ -35,13 +33,13 @@
   <p id="offline-status" role="status">Preparazione per l’uso offline…</p>
   <p id="mode" class="small"></p>
   <section id="update-area" hidden><p>È pronta una nuova versione.</p><button id="update" type="button">Aggiorna la prova</button></section>
-  <footer>Prototipo indipendente · versione 1.0.1<br>Lungomare 70</footer>
+  <footer>Prototipo indipendente · versione 1.0.2<br>Lungomare 70</footer>
 </main>
 <dialog id="help" aria-labelledby="help-title">
   <h2 id="help-title">Installa sul telefono</h2>
-  <p id="help-intro"></p><ol id="steps"></ol>
-  <p id="copy-status" role="status"></p>
-  <button id="copy" class="secondary" type="button">Copia il link</button>
+  <p id="help-intro"></p>
+  <div id="share-symbol" hidden class="share-symbol"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13H5v20h22V13h-5M16 24V3m-6 6 6-6 6 6"/></svg><span>Questo è il simbolo Condividi</span></div>
+  <ol id="steps"></ol>
   <button id="close" type="button">Ho capito</button>
 </dialog>
 </body>
